@@ -135,6 +135,8 @@
   /* --- tarjetas de embarque para el Dashboard de Socios --- */
   .ship-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);padding:20px 22px;margin-bottom:18px;border-left:5px solid var(--phase-color, var(--manifest));cursor:pointer;transition:box-shadow .15s;}
   .ship-card:hover{box-shadow:var(--shadow-md);}
+  .ship-card.static{cursor:default;}
+  .ship-card.static:hover{box-shadow:var(--shadow-sm);}
   .ship-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:2px;}
   .ship-card-title{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-0.005em;}
   .ship-card-sub{font-size:12px;color:var(--ink-soft);margin-top:2px;}
@@ -285,14 +287,58 @@ function renderPhaseJourney(currentPhase){
 // Tarjeta de embarque "amigable" para el Dashboard de Socios: fase ilustrada, costo total,
 // contenido del embarque y descarga de resumen — todo en una sola tarjeta con clic para abrir
 // el detalle. No se usa en el Dashboard de Administrador (ese conserva su tabla densa de datos).
+// hidePrices: algunos productos traen el precio escrito en el nombre ("PVC Mármol $9.60/sh").
+function shipmentContentsItems(sh, hidePrices){
+  return sh.items.map(it=>{
+    const prod = STATE.products.find(p=>p.id===it.productId);
+    let name = prod?prod.name:'—';
+    if(hidePrices) name = name.replace(/\s*\$\s*\d[\d.,]*(\s*\/\s*[a-z]+)?/gi,'');
+    return `<li>${name} — ${fmt(it.qty,0)} ${prod&&prod.uom?prod.uom:'pza'}</li>`;
+  }).join('') || '<li>Sin productos capturados todavía.</li>';
+}
+
+// Tarjeta para el rol Ventas: no recibe cálculos a propósito, para que no pueda mostrar montos.
+function renderVentasShipmentCard(sh){
+  const date = (label, value)=> `<div><span class="eyebrow">${label}</span><span class="val-lg">${formatDateEs(value)}</span></div>`;
+  return `
+    <div class="ship-card static" style="--phase-color:${PHASE_ACCENTS[sh.phase]}">
+      <div class="ship-card-head">
+        <div>
+          <div class="ship-card-title">${sh.number}</div>
+          <div class="ship-card-sub">${sh.originPort||'China'} → ${sh.destPort||'Guadalajara'}</div>
+        </div>
+        <span class="pill blue">${PHASES[sh.phase]}</span>
+      </div>
+
+      ${renderPhaseJourney(sh.phase)}
+
+      <div class="ship-card-costs">
+        ${date('Fecha del embarque', sh.date)}
+        ${date('En esta fase desde', sh.phaseEnteredAt||sh.date)}
+        ${date('Llegada estimada (ETA)', sh.eta)}
+      </div>
+
+      <div class="ship-card-contents">
+        <div class="eyebrow">Contenido del embarque</div>
+        <ul>${shipmentContentsItems(sh, true)}</ul>
+      </div>
+    </div>
+  `;
+}
+
+function renderVentasDashboard(){
+  return `
+    <h2 class="page-title">Embarques</h2>
+    <div class="page-sub">Estado, fechas y productos de ${STATE.shipments.length} embarque(s)</div>
+    ${STATE.shipments.map(renderVentasShipmentCard).join('') || '<div class="empty">Sin embarques registrados.</div>'}
+  `;
+}
+
 function renderClientShipmentCard(sh, r, money, fx, moneyRaw){
   const reassure = sh.phase===4
     ? '✅ Tu pedido ya llegó a bodega — todo en orden.'
     : '🚚 Tu pedido va en camino — todo va bien.';
-  const contents = sh.items.map(it=>{
-    const prod = STATE.products.find(p=>p.id===it.productId);
-    return `<li>${prod?prod.name:'—'} — ${fmt(it.qty,0)} ${prod&&prod.uom?prod.uom:'pza'}</li>`;
-  }).join('') || '<li>Sin productos capturados todavía.</li>';
+  const contents = shipmentContentsItems(sh);
 
   return `
     <div class="ship-card" data-goto-shipment="${sh.id}" style="--phase-color:${PHASE_ACCENTS[sh.phase]}">
@@ -350,8 +396,8 @@ function seedState(){
     // Contraseñas temporales generadas una sola vez y entregadas fuera de este archivo; mustChangePassword
     // fuerza a cada usuario a reemplazarla en su primer login.
     users: [
-      {id:'u1', name:'Liliana Morales',  email:'liliana.morales@ormo.mx',  role:'socio', salt:'0b63a3cec45d0c8c0ae4564776418c1f', passwordHash:'7a4704617f17a50a70964f75c6c20e1f7a9a4aa544b2d96e689d36a1a162f045', mustChangePassword:true, active:true},
-      {id:'u2', name:'Ramiro Morales',   email:'ramiro.morales@ormo.mx',   role:'socio', salt:'cc59e35e9be20204ba7b60f365ec95c6', passwordHash:'8550aad0a7c86a2d952bdc937feade66fa62a3821cbac72820c244452ff52bf1', mustChangePassword:true, active:true},
+      {id:'u1', name:'Liliana Morales',  email:'liliana.morales@ormo.mx',  role:'ventas', salt:'0b63a3cec45d0c8c0ae4564776418c1f', passwordHash:'7a4704617f17a50a70964f75c6c20e1f7a9a4aa544b2d96e689d36a1a162f045', mustChangePassword:true, active:true},
+      {id:'u2', name:'Ramiro Morales',   email:'ramiro.morales@ormo.mx',   role:'ventas', salt:'cc59e35e9be20204ba7b60f365ec95c6', passwordHash:'8550aad0a7c86a2d952bdc937feade66fa62a3821cbac72820c244452ff52bf1', mustChangePassword:true, active:true},
       {id:'u3', name:'Cristhian Ortiz',  email:'cristhian.ortiz@ormo.mx',  role:'socio', salt:'eedbddad5a526ea4661711819a90790d', passwordHash:'f8f876a19bb69f5e2c2bbc50b62e58caa920b03a5e9dc67e2973cdbdb7d9a421', mustChangePassword:true, active:true},
       {id:'u4', name:'Leon Leach',       email:'leon.leach@ormo.mx',       role:'socio', salt:'dff0f6a68f047ca12f6c93ed6c52b970', passwordHash:'dca41f74cd2e2f4afb7ed204dace928873132f117be1703e3ff596c4f8c7942a', mustChangePassword:true, active:true},
       {id:'u5', name:'Enrique Valdivia', email:'enrique.valdivia@ormo.mx', role:'admin', salt:'7b5bf59e8a63e28f8b7a9a4b3ca01554', passwordHash:'435b2264c9309ec789acaa74d17a433d95a3e105af5e50a4b2b593164f9945f5', mustChangePassword:true, active:true},
@@ -671,6 +717,8 @@ function productHasHistory(productId){
    (ver README "Qué falta para producción").
 ========================================================= */
 const ROLES = {
+  // Ventas: solo el estado de los embarques (fases, fechas, productos). Nunca montos.
+  ventas: { label:'Ventas', views:['dashboard'], canWrite:false },
   socio: { label:'Socio', views:['dashboard','shipments','payments','simulator'], canWrite:false },
   admin: { label:'Administrador', views:['dashboard','products','suppliers','forwarders','shipments','payments','params','simulator','users'], canWrite:true },
 };
@@ -1053,6 +1101,7 @@ function renderNav(u){
     {view:'simulator', num:'08', label:'Simulador'},
     {view:'users', num:'09', label:'Usuarios'},
   ].filter(it=>role.views.includes(it.view));
+  if(u.role==='ventas') items.forEach(it=>{ it.num='01'; it.label='Embarques'; });
   return items.map(it=>`<button data-view="${it.view}" class="${it.view===currentView?'active':''}"><span class="num">${it.num}</span><span>${it.label}</span></button>`).join('');
 }
 
@@ -1149,6 +1198,7 @@ function render(){
 
 /* ---------- DASHBOARD ---------- */
 function renderDashboard(){
+  if(currentUser().role==='ventas') return renderVentasDashboard();
   const admin = isAdmin();
   const results = STATE.shipments.map(sh=>({sh, r: computeShipment(sh)}));
   const totalFOB = results.reduce((a,x)=>a+x.r.fobTotal,0);

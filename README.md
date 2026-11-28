@@ -63,10 +63,11 @@ proyecto ni introducir infraestructura nueva (base de datos, API) todavía.
 
 - **Roles**: `socio` (Dashboard, Embarques, Pagos, Simulador — solo lectura, salvo
   el Simulador que es de uso libre) y `admin` (acceso total, incluida la
-  administración de usuarios).
+  administración de usuarios). `ventas` ve solo el estado de los embarques
+  (fases, fechas, productos y cantidades), sin ningún monto.
 - **Usuarios**: 5 cuentas reales precargadas en `seedState().users` (Liliana
-  Morales, Ramiro Morales, Cristhian Ortiz, Leon Leach — socios; Enrique
-  Valdivia — administrador). Los roles se sincronizan desde la semilla al cargar.
+  Morales, Ramiro Morales — ventas; Cristhian Ortiz, Leon Leach — socios;
+  Enrique Valdivia — administrador). Los roles se sincronizan desde la semilla al cargar.
 - **Login = elegir tu nombre, sin contraseña** (decisión explícita del usuario,
   2026-09-14, revirtiendo el esquema de correo+contraseña original): las
   contraseñas vivían en `localStorage`, que es por navegador/dispositivo — un
