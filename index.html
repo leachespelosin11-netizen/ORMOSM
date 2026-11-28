@@ -353,7 +353,7 @@ function seedState(){
       {id:'u1', name:'Liliana Morales',  email:'liliana.morales@ormo.mx',  role:'socio', salt:'0b63a3cec45d0c8c0ae4564776418c1f', passwordHash:'7a4704617f17a50a70964f75c6c20e1f7a9a4aa544b2d96e689d36a1a162f045', mustChangePassword:true, active:true},
       {id:'u2', name:'Ramiro Morales',   email:'ramiro.morales@ormo.mx',   role:'socio', salt:'cc59e35e9be20204ba7b60f365ec95c6', passwordHash:'8550aad0a7c86a2d952bdc937feade66fa62a3821cbac72820c244452ff52bf1', mustChangePassword:true, active:true},
       {id:'u3', name:'Cristhian Ortiz',  email:'cristhian.ortiz@ormo.mx',  role:'socio', salt:'eedbddad5a526ea4661711819a90790d', passwordHash:'f8f876a19bb69f5e2c2bbc50b62e58caa920b03a5e9dc67e2973cdbdb7d9a421', mustChangePassword:true, active:true},
-      {id:'u4', name:'Leon Leach',       email:'leon.leach@ormo.mx',       role:'admin', salt:'dff0f6a68f047ca12f6c93ed6c52b970', passwordHash:'dca41f74cd2e2f4afb7ed204dace928873132f117be1703e3ff596c4f8c7942a', mustChangePassword:true, active:true},
+      {id:'u4', name:'Leon Leach',       email:'leon.leach@ormo.mx',       role:'socio', salt:'dff0f6a68f047ca12f6c93ed6c52b970', passwordHash:'dca41f74cd2e2f4afb7ed204dace928873132f117be1703e3ff596c4f8c7942a', mustChangePassword:true, active:true},
       {id:'u5', name:'Enrique Valdivia', email:'enrique.valdivia@ormo.mx', role:'admin', salt:'7b5bf59e8a63e28f8b7a9a4b3ca01554', passwordHash:'435b2264c9309ec789acaa74d17a433d95a3e105af5e50a4b2b593164f9945f5', mustChangePassword:true, active:true},
     ],
     session: null, // {userId, expiresAt}
@@ -551,6 +551,10 @@ async function loadState(){
   // Migración suave: si el estado guardado es de antes del sistema de usuarios, no lo pisamos —
   // solo completamos lo que falte, para no perder embarques/productos ya capturados.
   if(!Array.isArray(STATE.users) || !STATE.users.length){ STATE.users = seedState().users; }
+  // Los roles se definen en el código (no hay UI para cambiarlos): se sincronizan con la semilla
+  // para que un cambio de rol llegue también a los dispositivos que ya tienen datos guardados.
+  const seedUsers = seedState().users;
+  STATE.users.forEach(u=>{ const s = seedUsers.find(x=>x.id===u.id); if(s) u.role = s.role; });
   if(!('session' in STATE)) STATE.session = null;
   if(typeof STATE.dailyExchangeRate !== 'number') STATE.dailyExchangeRate = 18.00;
   // Migración aditiva: agrega el embarque W.C. Sienna / W.C. Praga si todavía no existe, sin

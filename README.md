@@ -65,8 +65,8 @@ proyecto ni introducir infraestructura nueva (base de datos, API) todavía.
   el Simulador que es de uso libre) y `admin` (acceso total, incluida la
   administración de usuarios).
 - **Usuarios**: 5 cuentas reales precargadas en `seedState().users` (Liliana
-  Morales, Ramiro Morales, Cristhian Ortiz — socios; Leon Leach, Enrique
-  Valdivia — administradores).
+  Morales, Ramiro Morales, Cristhian Ortiz, Leon Leach — socios; Enrique
+  Valdivia — administrador). Los roles se sincronizan desde la semilla al cargar.
 - **Login = elegir tu nombre, sin contraseña** (decisión explícita del usuario,
   2026-09-14, revirtiendo el esquema de correo+contraseña original): las
   contraseñas vivían en `localStorage`, que es por navegador/dispositivo — un
